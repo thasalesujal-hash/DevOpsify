@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   LayoutDashboard,
   Rocket,
@@ -67,6 +67,34 @@ function App() {
   const [activePage, setActivePage] = useState("Overview");
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+	
+const [apiStatus, setApiStatus] = useState("Checking...");
+const [apiMessage, setApiMessage] = useState("");
+
+useEffect(() => {
+  const checkBackend = async () => {
+    try {
+      const response = await fetch("http://localhost:5000/api/health");
+
+      if (!response.ok) {
+        throw new Error("Backend request failed");
+      }
+
+      const data = await response.json();
+      setApiStatus("Online");
+      setApiMessage(data.message);
+    } catch (error) {
+      setApiStatus("Offline");
+      setApiMessage("Backend server is not responding");
+    }
+  };
+
+  checkBackend();
+
+  const interval = setInterval(checkBackend, 10000);
+  return () => clearInterval(interval);
+}, []);
+
 
   const stats = [
     { title: "Total Deployments", value: "128", change: "+12.5%", icon: Rocket },
@@ -255,9 +283,12 @@ function App() {
                   <h3>Infrastructure Health</h3>
                   <p>Resource utilization</p>
                 </div>
-                <span className="live-label"><span /> LIVE</span>
+                <span className={`live-label ${apiStatus === "Online" ? "api-online" : "api-offline"}`}>
+		  <span />
+			  API {apiStatus}
+		</span>
               </div>
-
+		<p className="api-message">{apiMessage}</p>
               <div className="health-item">
                 <div className="health-heading">
                   <span><Cpu size={17} /> CPU Usage</span>
